@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RateMy Landlord</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #0f172a; color: #e2e8f0; min-height: 100vh; }
+
+    header { background: linear-gradient(135deg, #1e293b 0%, #334155 100%); padding: 1.5rem 2rem; border-bottom: 2px solid #8b5cf6; }
+    .header-top { display: flex; justify-content: space-between; align-items: center; max-width: 900px; margin: 0 auto; }
+    header h1 { font-size: 1.75rem; color: #f8fafc; }
+    header h1 span { color: #8b5cf6; }
+    .api-row { display: flex; gap: 0.5rem; align-items: center; }
+    .api-row input { padding: 0.5rem 0.75rem; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #f1f5f9; font-size: 0.8rem; font-family: monospace; outline: none; width: 280px; }
+    .api-row input:focus { border-color: #8b5cf6; }
+    .api-status { font-size: 0.75rem; color: #64748b; }
+    .api-status.ok { color: #6ee7b7; }
+
+    .container { max-width: 900px; margin: 0 auto; padding: 1.5rem 1rem; }
+
+    .search-bar { display: flex; gap: 0.5rem; margin-bottom: 1.5rem; }
+    .search-bar input { flex: 1; padding: 0.75rem 1rem; border-radius: 8px; border: 1px solid #475569; background: #1e293b; color: #f1f5f9; font-size: 1rem; outline: none; }
+    .search-bar input:focus { border-color: #8b5cf6; }
+    .search-bar button { padding: 0.75rem 1.25rem; border-radius: 8px; border: none; background: #8b5cf6; color: white; font-size: 1rem; cursor: pointer; font-weight: 600; }
+    .search-bar button:hover { background: #7c3aed; }
+
+    .section-title { font-size: 1rem; color: #94a3b8; margin-bottom: 0.75rem; }
+
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 1rem 1.25rem; margin-bottom: 0.75rem; cursor: pointer; transition: border-color 0.2s; }
+    .card:hover { border-color: #8b5cf6; }
+    .card-row { display: flex; justify-content: space-between; align-items: center; }
+    .card-name { font-size: 1.1rem; font-weight: 700; color: #f1f5f9; }
+    .card-meta { color: #64748b; font-size: 0.85rem; }
+    .card-stats { display: flex; gap: 1rem; margin-top: 0.4rem; }
+    .card-stats span { color: #94a3b8; font-size: 0.85rem; }
+    .stars { color: #fbbf24; }
+
+    .btn-add { padding: 0.5rem 1rem; border-radius: 6px; border: 1px solid #8b5cf6; background: transparent; color: #8b5cf6; font-size: 0.85rem; cursor: pointer; font-weight: 600; margin-bottom: 1.5rem; }
+    .btn-add:hover { background: #8b5cf6; color: white; }
+
+    /* Modal */
+    .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 100; justify-content: center; align-items: flex-start; padding: 2rem 1rem; overflow-y: auto; }
+    .overlay.active { display: flex; }
+    .modal { background: #1e293b; border: 1px solid #475569; border-radius: 14px; max-width: 650px; width: 100%; padding: 2rem; position: relative; }
+    .modal-close { position: absolute; top: 1rem; right: 1rem; background: none; border: none; color: #94a3b8; font-size: 1.5rem; cursor: pointer; }
+
+    .modal h2 { font-size: 1.4rem; margin-bottom: 0.25rem; color: #f1f5f9; }
+    .modal-meta { color: #64748b; font-size: 0.85rem; margin-bottom: 1.25rem; }
+
+    .review-card { background: #0f172a; border-radius: 8px; padding: 0.75rem; margin-bottom: 0.5rem; }
+    .review-head { display: flex; justify-content: space-between; margin-bottom: 0.25rem; }
+    .review-author { color: #cbd5e1; font-weight: 600; font-size: 0.875rem; }
+    .review-date { color: #64748b; font-size: 0.8rem; }
+    .review-body { color: #94a3b8; font-size: 0.875rem; line-height: 1.4; }
+    .review-themes { display: flex; gap: 0.3rem; flex-wrap: wrap; margin-top: 0.4rem; }
+    .theme-tag { padding: 0.15rem 0.5rem; border-radius: 999px; font-size: 0.7rem; font-weight: 600; background: #1e3a5f; color: #93c5fd; }
+
+    /* Review form */
+    .review-form { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 1rem; margin-top: 1rem; }
+    .review-form h3 { font-size: 0.95rem; color: #f1f5f9; margin-bottom: 0.75rem; }
+    .fg { margin-bottom: 0.75rem; }
+    .fg label { display: block; color: #94a3b8; font-size: 0.75rem; margin-bottom: 0.2rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; }
+    .fg input, .fg textarea { width: 100%; padding: 0.5rem 0.7rem; border-radius: 6px; border: 1px solid #475569; background: #1e293b; color: #f1f5f9; font-size: 0.9rem; outline: none; font-family: inherit; }
+    .fg textarea { resize: vertical; min-height: 80px; }
+    .fg input:focus, .fg textarea:focus { border-color: #8b5cf6; }
+
+    .stars-pick { display: flex; gap: 0.2rem; font-size: 1.4rem; cursor: pointer; }
+    .stars-pick span { color: #475569; transition: color 0.15s; }
+    .stars-pick span.on { color: #fbbf24; }
+
+    .btn-submit { padding: 0.6rem 1.25rem; border-radius: 6px; border: none; background: #8b5cf6; color: white; font-size: 0.9rem; cursor: pointer; font-weight: 600; }
+    .btn-submit:hover { background: #7c3aed; }
+    .btn-submit:disabled { background: #475569; cursor: not-allowed; }
+
+    .mod-result { margin-top: 0.75rem; padding: 0.75rem; border-radius: 8px; display: none; }
+    .mod-result.visible { display: block; }
+    .mod-result.approved { background: #064e3b; border: 1px solid #065f46; }
+    .mod-result.rejected { background: #7f1d1d; border: 1px solid #991b1b; }
+    .mod-result .badge { font-weight: 700; text-transform: uppercase; font-size: 0.85rem; margin-bottom: 0.4rem; }
+    .mod-result.approved .badge { color: #6ee7b7; }
+    .mod-result.rejected .badge { color: #fca5a5; }
+    .mod-result p { font-size: 0.85rem; color: #cbd5e1; line-height: 1.4; }
+
+    /* Add landlord form */
+    .add-form { background: #1e293b; border: 1px solid #475569; border-radius: 14px; max-width: 450px; width: 100%; padding: 2rem; position: relative; }
+    .add-form h2 { font-size: 1.2rem; margin-bottom: 1rem; color: #f1f5f9; }
+    .add-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+    .btn-cancel { padding: 0.6rem 1.25rem; border-radius: 6px; border: 1px solid #475569; background: transparent; color: #94a3b8; font-size: 0.9rem; cursor: pointer; }
+
+    .empty { text-align: center; padding: 3rem; color: #64748b; }
+
+    @media (max-width: 600px) {
+      .header-top { flex-direction: column; gap: 0.75rem; }
+      .api-row input { width: 100%; }
+      .search-bar { flex-direction: column; }
+      .add-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <h1>Rate<span>My</span>Landlord</h1>
+    <div class="api-row">
+      <input type="password" id="apiKey" placeholder="sk-ant-..." oninput="checkKey()">
+      <span class="api-status" id="keyStatus">Enter your Anthropic API key</span>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+  <div class="search-bar">
+    <input type="text" id="searchInput" placeholder="Search landlords..." oninput="renderList()">
+    <button onclick="openAddForm()">+ Add Landlord</button>
+  </div>
+  <p class="section-title" id="countLabel"></p>
+  <div id="list"></div>
+</div>
+
+<!-- Landlord detail modal -->
+<div class="overlay" id="detailOverlay" onclick="if(event.target===this)closeDetail()">
+  <div class="modal" id="detailModal"></div>
+</div>
+
+<!-- Add landlord modal -->
+<div class="overlay" id="addOverlay" onclick="if(event.target===this)closeAddForm()">
+  <div class="add-form">
+    <h2>Add a Landlord</h2>
+    <div class="fg"><label>Name</label><input id="addName" placeholder="Landlord or company name"></div>
+    <div class="add-row">
+      <div class="fg"><label>Address</label><input id="addAddress" placeholder="123 Main St"></div>
+      <div class="fg"><label>Borough</label>
+        <select id="addBorough" style="width:100%;padding:0.5rem;border-radius:6px;border:1px solid #475569;background:#1e293b;color:#f1f5f9;font-size:0.9rem;">
+          <option value="">—</option>
+          <option>Manhattan</option>
+          <option>Brooklyn</option>
+          <option>Queens</option>
+          <option>Bronx</option>
+          <option>Staten Island</option>
+        </select>
+      </div>
+    </div>
+    <div style="display:flex;gap:0.5rem;justify-content:flex-end;margin-top:1rem;">
+      <button class="btn-cancel" onclick="closeAddForm()">Cancel</button>
+      <button class="btn-submit" onclick="saveLandlord()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SB_URL = 'https://eaevppdtlgyoptsizdpr.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVhZXZwcGR0bGd5b3B0c2l6ZHByIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ3MTAyMDAsImV4cCI6MjA5MDI4NjIwMH0.HqzhLWJvn7e0nRLnKTZvX27Q_q6b3dmimV_3jkYeFaw';
+const sbHeaders = {
+  'apikey': SB_KEY,
+  'Authorization': `Bearer ${SB_KEY}`,
+  'Content-Type': 'application/json',
+  'Prefer': 'return=representation',
+};
+
+let landlords = [];
+
+async function sb(path, opts = {}) {
+  const res = await fetch(`${SB_URL}/rest/v1/${path}`, { headers: sbHeaders, ...opts });
+  const text = await res.text();
+  return text ? JSON.parse(text) : null;
+}
+
+// --- Key ---
+function checkKey() {
+  const k = document.getElementById('apiKey').value.trim();
+  const s = document.getElementById('keyStatus');
+  if (k.startsWith('sk-ant-')) { s.textContent = 'Key set'; s.className = 'api-status ok'; }
+  else { s.textContent = 'Enter your Anthropic API key'; s.className = 'api-status'; }
+}
+
+// --- List ---
+async function load() {
+  landlords = await sb('rm_landlords?order=created_at.desc');
+  // attach review counts
+  const reviews = await sb('rm_reviews?status=eq.approved&select=landlord_id,rating');
+  const stats = {};
+  for (const r of reviews) {
+    if (!stats[r.landlord_id]) stats[r.landlord_id] = { count: 0, sum: 0 };
+    stats[r.landlord_id].count++;
+    stats[r.landlord_id].sum += r.rating;
+  }
+  for (const l of landlords) {
+    const s = stats[l.id] || { count: 0, sum: 0 };
+    l._count = s.count;
+    l._avg = s.count ? (s.sum / s.count).toFixed(1) : null;
+  }
+  renderList();
+}
+
+function getStars(n) {
+  const full = Math.floor(n);
+  return '★'.repeat(full) + '☆'.repeat(5 - full);
+}
+
+function renderList() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  const filtered = landlords.filter(l =>
+    !q || l.name.toLowerCase().includes(q) || (l.address || '').toLowerCase().includes(q) || (l.borough || '').toLowerCase().includes(q)
+  );
+  document.getElementById('countLabel').textContent = `${filtered.length} landlord${filtered.length !== 1 ? 's' : ''}`;
+  if (!filtered.length) {
+    document.getElementById('list').innerHTML = '<div class="empty">No landlords found. Add one to get started.</div>';
+    return;
+  }
+  document.getElementById('list').innerHTML = filtered.map(l => `
+    <div class="card" onclick="openDetail(${l.id})">
+      <div class="card-row">
+        <div class="card-name">${esc(l.name)}</div>
+        <div>${l._avg ? `<span class="stars">${getStars(parseFloat(l._avg))}</span> <span class="card-meta">${l._avg}</span>` : '<span class="card-meta">No reviews</span>'}</div>
+      </div>
+      <div class="card-stats">
+        ${l.borough ? `<span>${esc(l.borough)}</span>` : ''}
+        ${l.address ? `<span>${esc(l.address)}</span>` : ''}
+        <span>${l._count} review${l._count !== 1 ? 's' : ''}</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+function esc(s) {
+  const d = document.createElement('div');
+  d.textContent = s || '';
+  return d.innerHTML;
+}
+
+// --- Detail ---
+async function openDetail(id) {
+  const l = landlords.find(x => x.id === id);
+  const reviews = await sb(`rm_reviews?landlord_id=eq.${id}&status=eq.approved&order=created_at.desc`);
+
+  document.getElementById('detailModal').innerHTML = `
+    <button class="modal-close" onclick="closeDetail()">&times;</button>
+    <h2>${esc(l.name)}</h2>
+    <p class="modal-meta">${[l.borough, l.address].filter(Boolean).join(' · ') || 'No location info'} · ${l._count} review${l._count !== 1 ? 's' : ''}${l._avg ? ` · ${l._avg} avg` : ''}</p>
+
+    <p class="section-title">Reviews</p>
+    ${reviews.length ? reviews.map(r => `
+      <div class="review-card">
+        <div class="review-head">
+          <span class="review-author">${esc(r.author)} <span class="stars" style="font-size:0.8rem">${getStars(r.rating)}</span></span>
+          <span class="review-date">${new Date(r.created_at).toLocaleDateString()}</span>
+        </div>
+        <div class="review-body">${esc(r.text)}</div>
+        ${r.themes && r.themes.length ? `<div class="review-themes">${r.themes.map(t => `<span class="theme-tag">${esc(t)}</span>`).join('')}</div>` : ''}
+      </div>
+    `).join('') : '<p style="color:#64748b;margin-bottom:0.5rem;">No reviews yet. Be the first!</p>'}
+
+    <div class="review-form">
+      <h3>Write a Review</h3>
+      <div class="fg"><label>Your Name</label><input id="revAuthor" placeholder="Anonymous"></div>
+      <div class="fg">
+        <label>Rating</label>
+        <div class="stars-pick" id="starsPick">
+          <span data-v="1">&#9733;</span><span data-v="2">&#9733;</span><span data-v="3">&#9733;</span><span data-v="4">&#9733;</span><span data-v="5">&#9733;</span>
+        </div>
+      </div>
+      <div class="fg"><label>Review</label><textarea id="revText" placeholder="Share your experience with this landlord..."></textarea></div>
+      <button class="btn-submit" id="btnSubmit" onclick="submitReview(${l.id}, '${esc(l.name).replace(/'/g, "\\'")}')">Submit Review</button>
+      <div class="mod-result" id="modResult"></div>
+    </div>
+  `;
+
+  // stars picker
+  window._rating = 0;
+  const sp = document.getElementById('starsPick');
+  sp.onclick = e => { if (e.target.dataset.v) { window._rating = +e.target.dataset.v; hlStars(); } };
+  sp.onmouseover = e => { if (e.target.dataset.v) hlStars(+e.target.dataset.v); };
+  sp.onmouseout = () => hlStars();
+
+  document.getElementById('detailOverlay').classList.add('active');
+}
+
+function hlStars(n) {
+  const v = n || window._rating;
+  document.querySelectorAll('#starsPick span').forEach(s => {
+    s.classList.toggle('on', +s.dataset.v <= v);
+  });
+}
+
+function closeDetail() { document.getElementById('detailOverlay').classList.remove('active'); }
+
+// --- Submit review ---
+async function submitReview(landlordId, landlordName) {
+  const apiKey = document.getElementById('apiKey').value.trim();
+  const author = document.getElementById('revAuthor').value.trim() || 'Anonymous';
+  const text = document.getElementById('revText').value.trim();
+  const rating = window._rating;
+  const btn = document.getElementById('btnSubmit');
+  const modEl = document.getElementById('modResult');
+
+  if (!apiKey.startsWith('sk-ant-')) {
+    modEl.className = 'mod-result visible rejected';
+    modEl.innerHTML = '<div class="badge">Error</div><p>Please enter your Anthropic API key at the top of the page.</p>';
+    return;
+  }
+  if (!rating || !text) {
+    modEl.className = 'mod-result visible rejected';
+    modEl.innerHTML = '<div class="badge">Error</div><p>Please select a rating and write a review.</p>';
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = 'Moderating...';
+  modEl.className = 'mod-result';
+
+  try {
+    const res = await fetch('/api/moderate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ apiKey, landlordName, reviewText: text, rating }),
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+
+    const approved = data.decision === 'APPROVED';
+    const themes = approved && data.themes && data.themes !== 'N/A'
+      ? data.themes.split(',').map(t => t.trim()).filter(Boolean)
+      : [];
+
+    // Save review to Supabase
+    await sb('rm_reviews', {
+      method: 'POST',
+      body: JSON.stringify({
+        landlord_id: landlordId,
+        author,
+        rating,
+        text,
+        status: approved ? 'approved' : 'rejected',
+        themes,
+        moderation_reasoning: data.reasoning,
+        consistency_check: data.consistencyCheck,
+      }),
+    });
+
+    modEl.className = `mod-result visible ${approved ? 'approved' : 'rejected'}`;
+    modEl.innerHTML = `
+      <div class="badge">${data.decision}</div>
+      <p>${esc(data.reasoning)}</p>
+    `;
+
+    if (approved) {
+      // Refresh
+      await load();
+      setTimeout(() => openDetail(landlordId), 300);
+    }
+  } catch (err) {
+    modEl.className = 'mod-result visible rejected';
+    modEl.innerHTML = `<div class="badge">Error</div><p>${esc(err.message)}</p>`;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Submit Review';
+  }
+}
+
+// --- Add landlord ---
+function openAddForm() { document.getElementById('addOverlay').classList.add('active'); }
+function closeAddForm() { document.getElementById('addOverlay').classList.remove('active'); }
+
+async function saveLandlord() {
+  const name = document.getElementById('addName').value.trim();
+  const address = document.getElementById('addAddress').value.trim();
+  const borough = document.getElementById('addBorough').value;
+
+  if (!name) { alert('Name is required.'); return; }
+
+  await sb('rm_landlords', {
+    method: 'POST',
+    body: JSON.stringify({ name, address: address || null, borough: borough || null }),
+  });
+
+  closeAddForm();
+  document.getElementById('addName').value = '';
+  document.getElementById('addAddress').value = '';
+  document.getElementById('addBorough').value = '';
+  await load();
+}
+
+// --- Init ---
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { closeDetail(); closeAddForm(); }
+});
+load();
+</script>
+</body>
+</html>
